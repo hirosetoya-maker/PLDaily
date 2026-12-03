@@ -4,11 +4,12 @@ import { useEffect, useState, useCallback } from "react"
 import dynamic from "next/dynamic"
 import { MonthlySummary } from "@/components/dashboard/monthly-summary"
 import { DailyPaceCard } from "@/components/dashboard/daily-pace"
+import { NoSpendStreakCard } from "@/components/dashboard/no-spend-streak"
 import { MonthSummaryDetail } from "@/components/dashboard/month-summary-detail"
 import { EmptyState } from "@/components/ui/empty-state"
 import { AddTransactionSheet } from "@/components/record/add-transaction-sheet"
 import { toJSTDateString } from "@/lib/utils"
-import type { DailyPace, Expense, MonthlyCashFlow, MonthSummary } from "@/types"
+import type { DailyPace, Expense, MonthlyCashFlow, MonthSummary, NoSpendStreak } from "@/types"
 import Link from "next/link"
 
 const CashFlowChart = dynamic(
@@ -39,6 +40,7 @@ export default function DashboardPage() {
   const [monthlyIncome, setMonthlyIncome] = useState(0)
   const [cashflow, setCashflow] = useState<MonthlyCashFlow[]>([])
   const [pace, setPace] = useState<DailyPace | null>(null)
+  const [streak, setStreak] = useState<NoSpendStreak | null>(null)
   const [currentSummary, setCurrentSummary] = useState<MonthSummary | null>(null)
   const [previousSummary, setPreviousSummary] = useState<MonthSummary | null>(null)
   const [loading, setLoading] = useState(true)
@@ -47,12 +49,13 @@ export default function DashboardPage() {
   const fetchAll = useCallback(async () => {
     const { from, to } = getMonthRange()
 
-    const [exp, inc, cf, paceData, summary] = await Promise.all([
+    const [exp, inc, cf, paceData, summary, streakData] = await Promise.all([
       fetchJson(`/api/expenses?from=${from}&to=${to}`),
       fetchJson(`/api/income?from=${from}&to=${to}`),
       fetchJson("/api/cashflow"),
       fetchJson("/api/dashboard/pace"),
       fetchJson("/api/dashboard/summary"),
+      fetchJson("/api/dashboard/streak"),
     ])
 
     setExpenses(Array.isArray(exp) ? exp : [])
@@ -61,6 +64,7 @@ export default function DashboardPage() {
     )
     setCashflow(Array.isArray(cf) ? cf : [])
     setPace((paceData as DailyPace) ?? null)
+    setStreak((streakData as NoSpendStreak) ?? null)
     const s = summary as { current: MonthSummary; previous: MonthSummary } | null
     setCurrentSummary(s?.current ?? null)
     setPreviousSummary(s?.previous ?? null)
@@ -96,6 +100,7 @@ export default function DashboardPage() {
       ) : (
         <>
           <MonthlySummary income={monthlyIncome} expenses={monthlyExpenseTotal} />
+          {streak && <NoSpendStreakCard streak={streak} />}
           {pace && <DailyPaceCard pace={pace} />}
           <CashFlowChart data={cashflow} />
 

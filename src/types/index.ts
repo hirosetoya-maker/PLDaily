@@ -71,6 +71,11 @@ export type DailyPace = {
   dailyAllowanceRemaining: number
 }
 
+export type NoSpendStreak = {
+  current: number
+  threshold: number
+}
+
 export type CategoryBreakdown = {
   categoryId: string | null
   categoryName: string
