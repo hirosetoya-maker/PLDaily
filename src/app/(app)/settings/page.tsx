@@ -11,6 +11,10 @@ export default function SettingsPage() {
   const [categories, setCategories] = useState<Category[]>([])
   const [showAddCategory, setShowAddCategory] = useState(false)
   const [editCategory, setEditCategory] = useState<Category | null>(null)
+  const [hourlyWage, setHourlyWage] = useState("")
+  const [wageSaving, setWageSaving] = useState(false)
+  const [wageError, setWageError] = useState<string | null>(null)
+  const [wageSaved, setWageSaved] = useState(false)
 
   const fetchCategories = useCallback(async () => {
     try {
@@ -26,6 +30,37 @@ export default function SettingsPage() {
   useEffect(() => {
     fetchCategories()
   }, [fetchCategories])
+
+  useEffect(() => {
+    fetch("/api/user")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { hourlyWage: number | null } | null) => {
+        if (data?.hourlyWage != null) setHourlyWage(String(data.hourlyWage))
+      })
+      .catch(() => {})
+  }, [])
+
+  async function handleSaveWage() {
+    const num = hourlyWage ? parseInt(hourlyWage, 10) : null
+    if (hourlyWage && (!num || num <= 0)) {
+      setWageError("正しい金額を入力してください")
+      return
+    }
+    setWageSaving(true)
+    setWageError(null)
+    setWageSaved(false)
+    const result = await apiRequest("/api/user", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ hourlyWage: num }),
+    })
+    setWageSaving(false)
+    if (!result.ok) {
+      setWageError(result.error ?? "保存できませんでした")
+      return
+    }
+    setWageSaved(true)
+  }
 
   async function handleDeleteCategory(c: Category) {
     if (!confirm(`「${c.icon} ${c.name}」を削除しますか？\nこのカテゴリの支出は「その他」として残ります。`)) return
@@ -61,6 +96,39 @@ export default function SettingsPage() {
         >
           ログアウト
         </button>
+      </div>
+
+      {/* Hourly wage (time bank) */}
+      <div className="bg-[var(--surface)] rounded-2xl border border-[var(--border)] overflow-hidden px-5 py-4 space-y-2">
+        <p className="text-sm font-medium">時給（時間貯金の計算に使います）</p>
+        <p className="text-xs text-[var(--muted-foreground)]">
+          無駄遣いしなかった金額を、あなたの時給で「浮いた時間」に換算してホームに表示します。
+        </p>
+        <div className="flex gap-2 pt-1">
+          <div className="relative flex-1">
+            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)]">¥</span>
+            <input
+              type="text"
+              inputMode="numeric"
+              value={hourlyWage}
+              onChange={(e) => {
+                setHourlyWage(e.target.value.replace(/[^0-9]/g, ""))
+                setWageSaved(false)
+              }}
+              placeholder="例: 1200"
+              className="w-full pl-8 pr-4 py-3 bg-[var(--muted)] rounded-xl text-base outline-none focus:ring-2 focus:ring-[var(--primary)]"
+            />
+          </div>
+          <button
+            onClick={handleSaveWage}
+            disabled={wageSaving}
+            className="px-4 py-3 rounded-xl bg-[var(--primary)] text-white text-sm font-medium disabled:opacity-50"
+          >
+            {wageSaving ? "保存中..." : "保存"}
+          </button>
+        </div>
+        {wageError && <p className="text-xs text-[var(--expense)]">{wageError}</p>}
+        {wageSaved && !wageError && <p className="text-xs text-[var(--income)]">保存しました</p>}
       </div>
 
       {/* Categories */}

@@ -4,8 +4,12 @@ CREATE TABLE IF NOT EXISTS users (
   name TEXT,
   email TEXT UNIQUE NOT NULL,
   image TEXT,
+  hourly_wage BIGINT,
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+-- Migration for existing databases (safe to re-run)
+ALTER TABLE users ADD COLUMN IF NOT EXISTS hourly_wage BIGINT;
 
 CREATE TABLE IF NOT EXISTS accounts (
   id TEXT PRIMARY KEY,

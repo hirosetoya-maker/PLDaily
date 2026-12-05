@@ -1,11 +1,11 @@
 import { auth } from "@/lib/auth"
-import { getNoSpendStreak } from "@/lib/streak"
+import { getTimeBank } from "@/lib/time-bank"
 import { NextResponse } from "next/server"
 
 export async function GET() {
   const session = await auth()
   if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
 
-  const streak = await getNoSpendStreak(session.user.id)
-  return NextResponse.json(streak)
+  const timeBank = await getTimeBank(session.user.id)
+  return NextResponse.json(timeBank)
 }
