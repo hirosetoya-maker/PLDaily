@@ -40,8 +40,8 @@ export function TimeBankCard({ timeBank }: TimeBankProps) {
         {timeBank.hoursBanked !== null ? formatHours(timeBank.hoursBanked) : "0分"}
       </p>
       <p className="text-[10px] text-[var(--muted-foreground)]">
-        1日の目安額（{formatCurrency(Math.round(timeBank.dailyBudget))}）より
-        {isNegative ? "多く使った分、働く時間が増えました" : "少なく使えた分を時給で換算した、浮いた時間です"}
+        1日の目安額（{formatCurrency(Math.round(timeBank.dailyBudget))}）との差を今月のペースで見積もり、時給で換算した時間です。
+        {isNegative ? "このペースだと使いすぎで働く時間が増える見込みです" : "このペースなら時間を貯められる見込みです"}
       </p>
     </div>
   )

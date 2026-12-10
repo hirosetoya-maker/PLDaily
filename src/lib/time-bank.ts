@@ -1,7 +1,7 @@
 import { sql } from "@/lib/db"
-import { toJSTDateString } from "@/lib/utils"
+import { getDailyPace } from "@/lib/pace"
 
-// 1日あたりの目安額（固定）。これより少なく使えた分だけ時間貯金が増える。
+// 1日あたりの目安額（固定）。この額との差で時間貯金を計算する。
 export const DAILY_BUDGET = 3000
 
 export type TimeBank = {
@@ -12,47 +12,23 @@ export type TimeBank = {
   hoursBanked: number | null
 }
 
-function jstNow(): Date {
-  return new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Tokyo" }))
-}
-
-// 「時間貯金」= 1日あたりの目安額（固定 ¥3,000）より少なく使えた日の差額を
-// 時給で割って、浮いた時間として月初から積み上げたもの。
-// 使いすぎた日はマイナスになり、無駄遣いした分だけ時間貯金が減る。
+// 「時間貯金」= (目安額¥3,000 − 1日平均支出) × 今月の日数 で、
+// 今のペースのまま1ヶ月過ごした場合の金額差を見積もり、それを時給で時間に換算したもの。
+// 1日平均支出が目安額より高ければマイナス（無駄遣いした分、働く時間が増えた計算）になる。
 export async function getTimeBank(userId: string): Promise<TimeBank> {
-  const now = jstNow()
-  const year = now.getFullYear()
-  const month = now.getMonth()
-  const daysElapsed = now.getDate()
-
-  const monthStart = toJSTDateString(new Date(year, month, 1))
-  const today = toJSTDateString(now)
-
-  const [userRows, expenseRows] = await Promise.all([
+  const [userRows, pace] = await Promise.all([
     sql`SELECT hourly_wage FROM users WHERE id = ${userId}`,
-    sql`
-      SELECT date::text as date, SUM(amount)::bigint as total
-      FROM expenses
-      WHERE user_id = ${userId} AND date >= ${monthStart}::date AND date <= ${today}::date
-      GROUP BY date
-    `,
+    getDailyPace(userId),
   ])
 
   const hourlyWage = userRows[0]?.hourly_wage != null ? Number(userRows[0].hourly_wage) : null
 
-  const spentByDate = new Map<string, number>()
-  for (const r of expenseRows) spentByDate.set(r.date as string, Number(r.total))
-
-  let totalSavedYen = 0
-  for (let d = 1; d <= daysElapsed; d++) {
-    const dateStr = toJSTDateString(new Date(year, month, d))
-    const spent = spentByDate.get(dateStr) ?? 0
-    totalSavedYen += DAILY_BUDGET - spent
-  }
+  const diffPerDay = DAILY_BUDGET - pace.dailyAverageSoFar
+  const totalSavedYen = diffPerDay * pace.daysInMonth
 
   return {
     hourlyWage,
-    month: `${year}-${String(month + 1).padStart(2, "0")}`,
+    month: pace.month,
     dailyBudget: DAILY_BUDGET,
     totalSavedYen,
     hoursBanked: hourlyWage && hourlyWage > 0 ? totalSavedYen / hourlyWage : null,
