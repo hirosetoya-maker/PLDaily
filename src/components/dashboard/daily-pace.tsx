@@ -15,7 +15,7 @@ export function DailyPaceCard({ pace }: DailyPaceProps) {
       <div className="flex items-center justify-between">
         <div>
           <p className="text-xs text-[var(--muted-foreground)]">
-            1日の平均支出（今月{pace.daysInMonth}日換算）
+            1日の平均支出（{pace.daysElapsed}日間）
           </p>
           <p className="font-mono text-lg font-bold text-[var(--expense)]">
             {formatCurrency(Math.round(pace.dailyAverageSoFar))}

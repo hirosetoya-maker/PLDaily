@@ -19,8 +19,8 @@ function jstNow(): Date {
 }
 
 // 当月の「1日平均支出」と「赤字にせず使い切るための残り1日あたりの上限」を計算する。
-// 1日平均支出の対象は expenses（日々記録する変動費）のみ、今月の日数で割る（経過日数ではない）。
-// 支出は今月末までの記録（未来日付で先に登録済みの支出も含む）を対象にする。
+// 1日平均支出の対象は expenses（日々記録する変動費）のみ、経過日数（今日まで）で割る。
+// ただし支出の集計自体は今月末までの記録（未来日付で先に登録済みの支出も含む）を対象にする。
 // 残り予算は「今月の収入合計（月全体）」から固定費とここまでの変動費を差し引き、残り日数で割る。
 // 口座引き落とし（variable_expenses）は固定費と二重計上になりうるため cashflow.ts の方針に合わせて含めない。
 export async function getDailyPace(userId: string): Promise<DailyPace> {
@@ -64,7 +64,7 @@ export async function getDailyPace(userId: string): Promise<DailyPace> {
     daysInMonth,
     daysRemaining,
     variableSpentSoFar,
-    dailyAverageSoFar: variableSpentSoFar / daysInMonth,
+    dailyAverageSoFar: variableSpentSoFar / daysElapsed,
     monthlyIncome,
     fixedTotal,
     remainingBudget,
